@@ -5,15 +5,6 @@
       <MoDarkModeDialog :open.sync="isDarkModeDialogOpen" @change="onDarkModeChange" />
     </MoBackHeader>
     <div class="main">
-      <div class="action-group action-group-vip" :class="{ 'balance-notice': shouldNoticeVip }" v-if="isVipEnable">
-        <div class="action-row" @click="goVip">
-          <span class="action-label">蚁阅会员</span>
-          <span>
-            <span class="vip-balance">{{ customerBalance }} 到期</span>
-            <fa-icon class="action-icon" icon="chevron-right" />
-          </span>
-        </div>
-      </div>
       <div class="action-group">
         <div class="action-row" :class="{ disabled: isGithubConnected }" @click="connectGithub">
           <span class="action-label">GitHub登录</span>
@@ -155,15 +146,6 @@ export default {
     }
   },
   computed: {
-    isVipEnable() {
-      return userStore.isVipEnable
-    },
-    shouldNoticeVip() {
-      return userStore.shouldNoticeVip
-    },
-    customerBalance() {
-      return userStore.balanceText
-    },
     isGithubConnected() {
       let user = userStore.loginUser
       if (!userStore.isLogined || _.isNil(user)) {
@@ -264,9 +246,6 @@ export default {
         setBusy: value => { this.exporting = value },
       })
     },
-    async goVip() {
-      await userStore.openVipHomeLink()
-    },
     goAbout() {
       this.$router.push('/about')
     },
@@ -335,17 +314,6 @@ export default {
 
 .action-group {
   background: @antBackWhite;
-}
-
-.action-group-vip {
-  margin-bottom: 8 * @pr;
-  background: lighten(@antGold, 48%);
-  color: @antTextBlack;
-}
-
-.balance-notice .vip-balance {
-  color: @antGold;
-  font-weight: bold;
 }
 
 .action-row {
