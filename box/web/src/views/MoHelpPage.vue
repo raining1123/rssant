@@ -23,20 +23,6 @@
             <a href="https://www.yuque.com/guyskk/rssant/lmq3kk" target="_blank">RSS阅读指南</a>
           </div>
         </div>
-        <template v-if="isVipEnable">
-          <h4 class="sub-title">蚁阅会员</h4>
-          <div class="center">
-            <div>会员可享受全部功能，订阅数量不限</div>
-            <div>首月免费试用，到期后订阅将停止更新</div>
-            <div class="dt-avaliable" :class="{ 'balance-notice': shouldNoticeVip }">
-              <span class="label">会员到期时间:</span>
-              <span class="value">{{ customerBalance }}</span>
-            </div>
-            <div class="go-vip">
-              <MoAntGreenButton @click="goVip">充值或兑换</MoAntGreenButton>
-            </div>
-          </div>
-        </template>
         <MoContact />
       </div>
     </div>
@@ -47,33 +33,16 @@
 import MoLayout from '@/components/MoLayout'
 import MoBackHeader from '@/components/MoBackHeader'
 import MoPWAButton from '@/components/MoPWAButton'
-import MoAntGreenButton from '@/components/MoAntGreenButton'
 import MoContact from '@/components/MoContact'
 import { isLikelySupportPWA } from '@/plugin/pwa'
-import { userStore } from '@/store/user'
 
 export default {
-  components: { MoLayout, MoBackHeader, MoPWAButton, MoAntGreenButton, MoContact },
+  components: { MoLayout, MoBackHeader, MoPWAButton, MoContact },
   data() {
     return { isLikelySupportPWA: isLikelySupportPWA() }
   },
-  computed: {
-    isVipEnable() {
-      return userStore.isVipEnable
-    },
-    customerBalance() {
-      return userStore.balanceText
-    },
-    shouldNoticeVip() {
-      return userStore.shouldNoticeVip
-    },
-  },
   mounted() {},
-  methods: {
-    async goVip() {
-      await userStore.openVipHomeLink()
-    },
-  },
+  methods: {},
 }
 </script>
 
@@ -121,23 +90,5 @@ export default {
 .weixin-mp {
   display: inline-block;
   margin-top: 8 * @pr;
-}
-
-.dt-avaliable {
-  margin-top: 8 * @pr;
-  .label {
-    padding-right: 8 * @pr;
-  }
-  .value {
-    font-weight: bold;
-  }
-}
-
-.balance-notice .value {
-  color: @antGold;
-}
-
-.go-vip {
-  margin-top: 12 * @pr;
 }
 </style>
