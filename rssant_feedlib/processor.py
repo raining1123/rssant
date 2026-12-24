@@ -47,25 +47,56 @@ _RE_TABLE_TAG = re.compile(
     r'<(table|thead|tbody|tfoot|tr|th|td|colgroup|col|caption)(?=[\s/>])[^>]*>',
     re.I,
 )
-_RE_TABLE_LXML_KEEP = re.compile(r'(\s)(style|bgcolor|background)(\s*=)', re.I)
-_RE_TABLE_READER_KEEP = re.compile(
-    r'(\s)(style|bgcolor|background[-a-z]*|[-a-z]*color)(\s*=)', re.I
-)
-_TABLE_STYLE_KEEP_PREFIX = 'data-rssant-keep-'
+_RE_TABLE_ATTR = re.compile(r'(\s)(style|bgcolor|background)(\s*=)', re.I)
+# 占位属性名故意避开 readability/lxml 的 bad_attrs 词表
+# （不能以 style/color/width/height/on/background 开头或结尾）
+_TABLE_ATTR_ALIASES = {
+    'style': 'xrskeepstyle',
+    'bgcolor': 'xrskeepbgcol',
+    'background': 'xrskeepbgd',
+}
 
 
-def _protect_table_attrs(html, attr_re):
+def _protect_table_attrs(html):
     def _protect(match):
-        return attr_re.sub(
-            lambda a: a.group(1) + _TABLE_STYLE_KEEP_PREFIX + a.group(2) + a.group(3),
-            match.group(0),
-        )
+        def _replace(a):
+            alias = _TABLE_ATTR_ALIASES.get(a.group(2).lower())
+            if not alias:
+                return a.group(0)
+            return a.group(1) + alias + a.group(3)
+
+        return _RE_TABLE_ATTR.sub(_replace, match.group(0))
 
     return _RE_TABLE_TAG.sub(_protect, html)
 
 
 def _restore_table_attrs(html):
-    return html.replace(_TABLE_STYLE_KEEP_PREFIX, '')
+    for name, alias in _TABLE_ATTR_ALIASES.items():
+        html = html.replace(alias, name)
+    return html
+
+
+_TABLE_TAGS = frozenset(
+    ['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col', 'caption']
+)
+
+
+def _protect_table_attrs_in_element(node):
+    for el in node.iter():
+        if not isinstance(el.tag, str) or el.tag.lower() not in _TABLE_TAGS:
+            continue
+        for name, alias in _TABLE_ATTR_ALIASES.items():
+            if name in el.attrib:
+                el.attrib[alias] = el.attrib.pop(name)
+
+
+def _restore_table_attrs_in_element(node):
+    for el in node.iter():
+        if not isinstance(el.tag, str) or el.tag.lower() not in _TABLE_TAGS:
+            continue
+        for name, alias in _TABLE_ATTR_ALIASES.items():
+            if alias in el.attrib:
+                el.attrib[name] = el.attrib.pop(alias)
 
 
 def _patch_readability_table_style():
@@ -80,7 +111,7 @@ def _patch_readability_table_style():
         return
 
     def clean_attributes(html):
-        html = _protect_table_attrs(html, _RE_TABLE_READER_KEEP)
+        html = _protect_table_attrs(html)
         html = original(html)
         return _restore_table_attrs(html)
 
@@ -95,8 +126,9 @@ _patch_readability_table_style()
 
 def _patch_readability_html_cleaner():
     """
-    readability 的 html_cleaner 默认 style=True，会在解析阶段直接剥掉
-    所有 style 属性。关掉后由上面的 clean_attributes 只保留表格样式。
+    readability 的 html_cleaner 默认 style=True 会删掉 style 标签和属性。
+    这里保持原参数（style 标签照样删除），只把表格元素的 style/bgcolor/
+    background 换成占位属性躲过清理，清理后再还原。
     """
     if getattr(_patch_readability_html_cleaner, '_done', False):
         return
@@ -104,7 +136,7 @@ def _patch_readability_html_cleaner():
         scripts=True,
         javascript=True,
         comments=True,
-        style=False,
+        style=True,
         links=True,
         meta=False,
         add_nofollow=False,
@@ -118,6 +150,24 @@ def _patch_readability_html_cleaner():
         remove_unknown_tags=False,
         safe_attrs_only=False,
     )
+    original_clean_html = cleaner.clean_html
+
+    def clean_html(html):
+        # readability 传入的是 lxml 元素，clean_html 会 deepcopy 后返回新元素
+        if isinstance(html, str):
+            result = original_clean_html(_protect_table_attrs(html))
+        else:
+            _protect_table_attrs_in_element(html)
+            try:
+                result = original_clean_html(html)
+            finally:
+                _restore_table_attrs_in_element(html)
+        if isinstance(result, str):
+            return _restore_table_attrs(result)
+        _restore_table_attrs_in_element(result)
+        return result
+
+    cleaner.clean_html = clean_html
     readability.cleaners.html_cleaner = cleaner
     readability.readability.html_cleaner = cleaner
     _patch_readability_html_cleaner._done = True
@@ -658,12 +708,8 @@ def story_html_to_text(content, clean=True):
 
 RSSANT_HTML_SAFE_ATTRS = set(lxml_safe_attrs) | set(IMG_EXT_SRC_ATTRS)
 # 表格的 style/bgcolor/background 先换成占位属性躲过 lxml 清洗，清洗完再还原
-RSSANT_HTML_SAFE_ATTRS.update({
-    'srcset',
-    _TABLE_STYLE_KEEP_PREFIX + 'style',
-    _TABLE_STYLE_KEEP_PREFIX + 'bgcolor',
-    _TABLE_STYLE_KEEP_PREFIX + 'background',
-})
+RSSANT_HTML_SAFE_ATTRS.update({'srcset'})
+RSSANT_HTML_SAFE_ATTRS.update(_TABLE_ATTR_ALIASES.values())
 
 _html_cleaner_options = dict(
     scripts=True,
@@ -758,7 +804,7 @@ def story_html_clean(content, loose=False):
     if (not content) or (not content.strip()):
         return ""
     cleaner = lxml_story_html_loose_cleaner if loose else lxml_story_html_cleaner
-    protected_content = _protect_table_attrs(content, _RE_TABLE_LXML_KEEP)
+    protected_content = _protect_table_attrs(content)
     try:
         content = lxml_call(cleaner.clean_html, protected_content).strip()
     except LXMLError as ex:
