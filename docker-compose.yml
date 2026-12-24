@@ -1,0 +1,48 @@
+services:
+  rssant:
+    build:
+      context: .
+      dockerfile: box/Dockerfile
+    image: raining1123/rssant:custom
+    restart: unless-stopped
+    ports:
+      - "31212:80"
+    environment:
+      RSSANT_DEBUG: "0"
+      RSSANT_SECRET_KEY: "444219dc36f005421e002055089faa107ce6a17824f2ca537ce4f01c0eaf3e9e"
+      RSSANT_ROOT_URL: "http://192.168.2.217:31212"
+      RSSANT_CHECK_FEED_MINUTES: "30"
+      RSSANT_USER_REGISTRATION_ENABLE: "true"
+      RSSANT_SCHEDULER_NETWORK: rssant
+      RSSANT_PG_DB: rssant
+      RSSANT_PG_HOST: localhost
+      RSSANT_PG_USER: rssant
+      RSSANT_PG_PASSWORD: rssant
+      TZ: Asia/Shanghai
+      # 订阅源异常推送：Gotify / ntfy 二选一，按需填写
+      RSSANT_NOTIFY_GOTIFY_URL: ""
+      RSSANT_NOTIFY_GOTIFY_TOKEN: ""
+      RSSANT_NOTIFY_NTFY_URL: ""
+      RSSANT_NOTIFY_NTFY_TOPIC: ""
+      RSSANT_NOTIFY_NTFY_TOKEN: ""
+      RSSANT_NOTIFY_COOLDOWN_MINUTES: "30"
+    volumes:
+      - rssant-data:/app/data
+      - rssant-postgres-data:/var/lib/postgresql/11/main
+      - rssant-postgres-logs:/var/log/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "10"
+
+volumes:
+  rssant-data:
+  rssant-postgres-data:
+  rssant-postgres-logs:
