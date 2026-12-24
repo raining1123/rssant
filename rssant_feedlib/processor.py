@@ -7,6 +7,7 @@ from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 import lxml.etree
 import lxml.html
 import readability.cleaners
+import readability.readability
 import yarl
 from django.utils.html import escape as html_escape
 from lxml.html import soupparser
@@ -42,7 +43,87 @@ def _patch_readability_cleaner():
     readability.cleaners.htmlstrip = htmlstrip
 
 
+_RE_TABLE_TAG = re.compile(
+    r'<(table|thead|tbody|tfoot|tr|th|td|colgroup|col|caption)(?=[\s/>])[^>]*>',
+    re.I,
+)
+_RE_TABLE_LXML_KEEP = re.compile(r'(\s)(style|bgcolor|background)(\s*=)', re.I)
+_RE_TABLE_READER_KEEP = re.compile(
+    r'(\s)(style|bgcolor|background[-a-z]*|[-a-z]*color)(\s*=)', re.I
+)
+_TABLE_STYLE_KEEP_PREFIX = 'data-rssant-keep-'
+
+
+def _protect_table_attrs(html, attr_re):
+    def _protect(match):
+        return attr_re.sub(
+            lambda a: a.group(1) + _TABLE_STYLE_KEEP_PREFIX + a.group(2) + a.group(3),
+            match.group(0),
+        )
+
+    return _RE_TABLE_TAG.sub(_protect, html)
+
+
+def _restore_table_attrs(html):
+    return html.replace(_TABLE_STYLE_KEEP_PREFIX, '')
+
+
+def _patch_readability_table_style():
+    """
+    readability removes inline style attributes from article html, which
+    breaks tables that depend on inline styles (column widths, header
+    background, borders, alignment). Keep those attributes only on
+    table-related elements.
+    """
+    original = readability.cleaners.clean_attributes
+    if getattr(original, '_rssant_table_style', False):
+        return
+
+    def clean_attributes(html):
+        html = _protect_table_attrs(html, _RE_TABLE_READER_KEEP)
+        html = original(html)
+        return _restore_table_attrs(html)
+
+    clean_attributes._rssant_table_style = True
+    readability.cleaners.clean_attributes = clean_attributes
+    readability.readability.clean_attributes = clean_attributes
+
+
 _patch_readability_cleaner()
+_patch_readability_table_style()
+
+
+def _patch_readability_html_cleaner():
+    """
+    readability 的 html_cleaner 默认 style=True，会在解析阶段直接剥掉
+    所有 style 属性。关掉后由上面的 clean_attributes 只保留表格样式。
+    """
+    if getattr(_patch_readability_html_cleaner, '_done', False):
+        return
+    cleaner = Cleaner(
+        scripts=True,
+        javascript=True,
+        comments=True,
+        style=False,
+        links=True,
+        meta=False,
+        add_nofollow=False,
+        page_structure=False,
+        processing_instructions=True,
+        embedded=False,
+        frames=False,
+        forms=False,
+        annoying_tags=False,
+        remove_tags=None,
+        remove_unknown_tags=False,
+        safe_attrs_only=False,
+    )
+    readability.cleaners.html_cleaner = cleaner
+    readability.readability.html_cleaner = cleaner
+    _patch_readability_html_cleaner._done = True
+
+
+_patch_readability_html_cleaner()
 
 
 validate_url = compiler.compile(T.url)
@@ -576,7 +657,13 @@ def story_html_to_text(content, clean=True):
 
 
 RSSANT_HTML_SAFE_ATTRS = set(lxml_safe_attrs) | set(IMG_EXT_SRC_ATTRS)
-RSSANT_HTML_SAFE_ATTRS.update({'srcset'})
+# 表格的 style/bgcolor/background 先换成占位属性躲过 lxml 清洗，清洗完再还原
+RSSANT_HTML_SAFE_ATTRS.update({
+    'srcset',
+    _TABLE_STYLE_KEEP_PREFIX + 'style',
+    _TABLE_STYLE_KEEP_PREFIX + 'bgcolor',
+    _TABLE_STYLE_KEEP_PREFIX + 'background',
+})
 
 _html_cleaner_options = dict(
     scripts=True,
@@ -671,11 +758,13 @@ def story_html_clean(content, loose=False):
     if (not content) or (not content.strip()):
         return ""
     cleaner = lxml_story_html_loose_cleaner if loose else lxml_story_html_cleaner
+    protected_content = _protect_table_attrs(content, _RE_TABLE_LXML_KEEP)
     try:
-        content = lxml_call(cleaner.clean_html, content).strip()
+        content = lxml_call(cleaner.clean_html, protected_content).strip()
     except LXMLError as ex:
         LOG.info(f'lxml unable to parse content: {ex} content={content!r}', exc_info=ex)
-        content = html_escape(content)
+        content = html_escape(protected_content)
+    content = _restore_table_attrs(content)
     if not content:
         return ""
     return content
