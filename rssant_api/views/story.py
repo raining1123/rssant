@@ -263,7 +263,7 @@ def story_query_favorited(
 @StoryView.post('story.search')
 def story_search(
     request,
-    q: T.str.min(1).max(100),
+    q: T.str.minlen(1).maxlen(100),
     limit: T.int.min(1).max(100).default(50),
     offset: T.int.min(0).default(0),
     detail: StoryDetailSchema,
