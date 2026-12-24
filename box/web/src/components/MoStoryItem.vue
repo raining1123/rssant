@@ -374,6 +374,7 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 15 * @pr;
+  line-height: 22 * @pr;
 }
 
 .story-date {
@@ -401,7 +402,7 @@ export default {
 }
 
 .story-preview-title {
-  line-height: 23 * @pr;
+  line-height: 22 * @pr;
   font-size: 15 * @pr;
   font-weight: bold;
   padding-right: 28 * @pr;
@@ -413,7 +414,7 @@ export default {
   max-height: (14 * 22 + 8) * @pr;
   overflow: hidden;
   line-height: 22 * @pr;
-  font-size: 15 * @pr;
+  font-size: 14 * @pr;
 }
 
 .story-preview-summary-show-image {
