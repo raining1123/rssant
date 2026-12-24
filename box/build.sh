@@ -13,12 +13,14 @@ echo "rssant-web: $web_repo"
 
 if [ ! -d "box/web" ]; then
     git clone "$web_repo" box/web
+    pushd box/web || exit 1
+    git fetch
+    git checkout master
+    git pull --ff-only
+    popd || exit 1
+else
+    echo "using bundled web source in box/web"
 fi
-pushd box/web || exit 1
-git fetch
-git checkout master
-git pull --ff-only
-popd || exit 1
 
 # shellcheck disable=SC2068
 docker build --progress plain -f box/Dockerfile . $@

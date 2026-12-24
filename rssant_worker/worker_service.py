@@ -685,7 +685,19 @@ def _update_feed_info(
         data['rsshub_offset'] = rsshub_offset
     if rsshub_cooling:
         data['rsshub_cooling'] = rsshub_cooling
-    return SERVICE_CLIENT.call('harbor_rss.update_feed_info', data)
+    result = SERVICE_CLIENT.call('harbor_rss.update_feed_info', data)
+    if status is not None:
+        try:
+            from .notify import notify_feed_status
+            notify_feed_status(
+                feed_id=feed_id,
+                status=status,
+                warnings=warnings,
+                response_status=getattr(response, 'status', None),
+            )
+        except Exception as ex:
+            LOG.warning('notify feed status failed: %r', ex)
+    return result
 
 
 def _parse_found(

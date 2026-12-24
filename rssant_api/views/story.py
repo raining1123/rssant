@@ -2,6 +2,7 @@ import logging
 import socket
 
 import requests
+from django.db.models import Q
 from rest_framework.response import Response
 
 from django_rest_validr import RestRouter, T
@@ -255,6 +256,55 @@ def story_query_favorited(
     return dict(
         total=len(storys),
         size=len(storys),
+        storys=storys,
+    )
+
+
+@StoryView.post('story.search')
+def story_search(
+    request,
+    q: T.str.min(1).max(100),
+    limit: T.int.min(1).max(100).default(50),
+    offset: T.int.min(0).default(0),
+    detail: StoryDetailSchema,
+) -> StoryResultSchema:
+    """按标题或摘要搜索当前用户已订阅的文章"""
+    keyword = q.strip()
+    if not keyword:
+        return dict(total=0, size=0, offset=offset, storys=[])
+    qs = (
+        UserStory.objects.filter(user_id=request.user.id)
+        .filter(
+            Q(story__title__icontains=keyword)
+            | Q(story__summary__icontains=keyword)
+        )
+        .select_related('story', 'user_feed', 'user_feed__feed')
+    )
+    total = qs.count()
+    rows = list(
+        qs.order_by('-story__dt_published', '-offset')[offset : offset + limit]
+    )
+    storys = []
+    for row in rows:
+        user_feed = row.user_feed
+        union_story = UnionStory(
+            row.story,
+            user_id=request.user.id,
+            user_feed_id=row.user_feed_id,
+            user_story=row,
+            detail=detail,
+            story_offset=user_feed.story_offset,
+            feed_title=user_feed.title or user_feed.feed.title,
+            feed_group=user_feed.group,
+        )
+        ret = union_story.to_dict()
+        ret.setdefault('summary', row.story.summary)
+        ret.setdefault('dt_published', row.story.dt_published)
+        storys.append(ret)
+    return dict(
+        total=total,
+        size=len(storys),
+        offset=offset,
         storys=storys,
     )
 

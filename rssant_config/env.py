@@ -114,6 +114,13 @@ class EnvConfig(ConfigModel):
     rsshub_enable: bool = T.bool.default(True)
     rsshub_instances: str = T.str.optional.desc('逗号分隔的 RSSHub 实例地址')
     rsshub_extra_hosts: str = T.str.optional.desc('逗号分隔的额外 RSSHub 主机')
+    # 订阅源异常推送通知 (Gotify / ntfy)
+    notify_gotify_url: str = T.str.optional.desc('Gotify 服务地址，如 https://push.example.com')
+    notify_gotify_token: str = T.str.optional.desc('Gotify 应用 Token')
+    notify_ntfy_url: str = T.str.optional.desc('ntfy 服务地址，如 https://ntfy.sh')
+    notify_ntfy_topic: str = T.str.optional.desc('ntfy 主题名')
+    notify_ntfy_token: str = T.str.optional.desc('ntfy 访问 Token，可选')
+    notify_cooldown_minutes: int = T.int.min(1).default(30).desc('同一订阅源异常通知的最小间隔分钟数')
 
     @property
     def is_role_api(self):

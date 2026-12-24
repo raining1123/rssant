@@ -1,8 +1,9 @@
+import io
 import logging
 import asyncio
 
 import aiohttp
-from aiohttp.web import StreamResponse, json_response
+from aiohttp.web import Response, StreamResponse, json_response
 from aiohttp import HttpVersion11
 
 from rssant_common.dns_service import DNS_SERVICE, PrivateAddressError
@@ -122,7 +123,14 @@ class ImageProxyHandler:
         headers = {'User-Agent': user_agent}
         for h in PROXY_REQUEST_HEADERS:
             if h in self.request.headers:
-                headers[h] = self.request.headers[h]
+                value = self.request.headers[h]
+                if h == 'Accept':
+                    # 不向源站声明 AVIF，减少内容协商直接返回 AVIF 的概率
+                    value = value.replace('image/avif', '')
+                    value = value.replace(',,', ',').strip(', ')
+                    if not value:
+                        value = 'image/webp,image/png,image/jpeg,image/gif,*/*'
+                headers[h] = value
         referer_headers = dict(headers)
         referer_headers['Referer'] = referer
         # 先尝试发带Referer的请求，不行再尝试不带Referer
@@ -178,11 +186,73 @@ class ImageProxyHandler:
         finally:
             my_response.force_close()
 
+    def _is_avif_response(self):
+        content_type = (self.response.headers.get('Content-Type') or '').lower()
+        if 'image/avif' in content_type or 'image/avis' in content_type:
+            return True
+        path = self.url.split('?', 1)[0].lower()
+        return path.endswith('.avif')
+
+    async def _read_image_body(self):
+        chunks = []
+        size = 0
+        async for chunk in self.response.content.iter_chunked(8 * 1024):
+            size += len(chunk)
+            if size > MAX_IMAGE_SIZE:
+                raise ImageProxyError(
+                    'image too large, size={}'.format(size), status=413
+                )
+            chunks.append(chunk)
+        return b''.join(chunks)
+
+    @staticmethod
+    def _avif_to_jpeg(data):
+        # pillow-avif-plugin 在 import 时向 Pillow 注册 AVIF 解码器
+        from PIL import Image
+        import pillow_avif  # noqa: F401
+        with Image.open(io.BytesIO(data)) as image:
+            if image.mode not in ('RGB', 'L'):
+                image = image.convert('RGB')
+            output = io.BytesIO()
+            image.save(output, format='JPEG', quality=85, optimize=True)
+            return output.getvalue()
+
+    async def send_converted_avif(self):
+        """把 AVIF 转成 JPEG，兼容不支持 AVIF 的浏览器（如鸿蒙自带浏览器）。"""
+        data = await self._read_image_body()
+        try:
+            jpeg_data = await asyncio.get_event_loop().run_in_executor(
+                None, self._avif_to_jpeg, data
+            )
+        except Exception as ex:
+            LOG.warning('avif convert failed, return original: %r url=%r', ex, self.url)
+            return Response(
+                body=data,
+                content_type='image/avif',
+                headers=self._proxy_cache_headers(),
+            )
+        return Response(
+            body=jpeg_data,
+            content_type='image/jpeg',
+            headers=self._proxy_cache_headers(),
+        )
+
+    def _proxy_cache_headers(self):
+        headers = {}
+        for h in PROXY_RESPONSE_HEADERS:
+            if h in self.response.headers and h.lower() not in (
+                'content-encoding', 'transfer-encoding'
+            ):
+                headers[h] = self.response.headers[h]
+        return headers
+
     async def proxy(self):
         LOG.info(f'proxy image {self.url} referer={self.referer}')
         self.session = _create_aiohttp_client_session()
         try:
             self.response = await self.send_proxy_request()
+            if self.response.status == 200 and self._is_avif_response():
+                return await self.send_converted_avif()
             my_response = await self.prepare_my_response()
             await self.write_my_response(my_response)
             return my_response
