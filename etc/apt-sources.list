@@ -1,3 +1,2 @@
 deb [check-valid-until=no] https://mirrors.aliyun.com/debian bullseye main non-free contrib
-deb [check-valid-until=no] https://mirrors.aliyun.com/debian-security bullseye-security main
 deb [check-valid-until=no] https://mirrors.aliyun.com/debian bullseye-updates main non-free contrib
