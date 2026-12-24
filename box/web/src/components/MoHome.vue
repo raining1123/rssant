@@ -171,7 +171,7 @@ import { storyStore } from '@/store/story'
 import { rootStore } from '@/store/root'
 import { feedStore } from '@/store/feed'
 
-const ITEM_HEIGHT = 48
+const ITEM_HEIGHT = 42
 const PAGE_SIZE = Math.ceil(window.innerHeight / ITEM_HEIGHT)
 
 export default {
@@ -684,7 +684,7 @@ export default {
 
 .list .feed-group-item,
 .list .feed-item {
-  margin-top: 8 * @pr;
+  margin-top: 2 * @pr;
   cursor: pointer;
 }
 
