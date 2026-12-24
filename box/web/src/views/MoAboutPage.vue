@@ -25,8 +25,8 @@
           </ul>
         </div>
         <MoContact />
-        <div class="center footer-links">
-          需要自行docker部署
+        <div class="declaration">
+          我是蚁阅的长期重度玩家，一直非常喜欢它的轻巧简洁，所有的功能和审美都正好长在了我的诉求点上，但可惜还有一丢丢小细节不甚满意。好在总算能借助AI的魔法上手改造一番了。声明：本项目仅用于爱好者学习练手，如需开箱使用还请直接使用作者的服务
         </div>
         <div class="legal-links">
           <router-link to="/terms">用户协议</router-link>
@@ -96,6 +96,14 @@ export default {
     margin-left: 16 * @pr;
     margin-right: 16 * @pr;
   }
+}
+
+.declaration {
+  padding-top: 28 * @pr;
+  font-size: 14 * @pr;
+  line-height: 1.8;
+  color: @antTextSemi;
+  text-align: justify;
 }
 
 .legal-links {
