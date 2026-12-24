@@ -575,6 +575,12 @@ export default {
   margin-top: 2 * @pr;
 }
 
+// 首项不要额外顶部间距，避免列表和头部之间多出一条空白
+.reader-feed-list > .reader-group-item:first-child,
+.reader-feed-list > .reader-feed-item:first-child {
+  margin-top: 0;
+}
+
 .reader-feed-active,
 .reader-group-active {
   background: #eef4f8;
