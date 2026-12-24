@@ -85,6 +85,14 @@ export default {
     hasBoard() {
       return this.$LAYOUT.hasBoard
     },
+    // 左栏固定宽度：三栏阅读和普通两栏共用同一宽度，切页面不再跳变
+    leftWidth() {
+      const appWidth = this.$LAYOUT.appWidth
+      if (!this.hasBoard) {
+        return appWidth
+      }
+      return Math.min(400, Math.max(320, 320 + (appWidth - 1280) * 0.4))
+    },
     isReader() {
       return this.$LAYOUT.isReader && READER_ROUTES.includes(this.$route.name)
     },
@@ -120,16 +128,15 @@ export default {
     },
     mainStyle() {
       if (this.isReader) {
-        // 左栏 320 起步，宽屏按富余宽度线性长到 400
         return {
-          width: 'clamp(320px, calc(320px + (100vw - 1280px) * 0.4), 400px)',
+          width: `${this.leftWidth}px`,
           flex: '0 0 auto',
           height: '100%',
           overflow: 'auto',
         }
       }
       return {
-        width: `${this.$LAYOUT.mainWidth}px`,
+        width: `${this.leftWidth}px`,
         position: 'absolute',
         left: 0,
         top: 0,
@@ -146,7 +153,7 @@ export default {
           display: 'flex',
         }
       }
-      let boardWidth = this.$LAYOUT.boardWidth - 8
+      let boardWidth = this.$LAYOUT.appWidth - this.leftWidth - 8
       return {
         width: `${boardWidth}px`,
         position: 'absolute',
