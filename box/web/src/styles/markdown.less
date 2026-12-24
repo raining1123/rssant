@@ -1,15 +1,55 @@
 
-// 表格宽度自适应内容，过宽时在表格内部横向滚动，避免列被挤压变形
+// 表格：撑满正文宽度，过宽时表格内部横向滚动；表头加灰底、单元格居中
 .markdown-body table {
   display: block;
-  width: max-content;
+  width: 100%;
   max-width: 100%;
+  margin: 1em 0;
   overflow-x: auto;
   overflow-y: hidden;
+  border-collapse: collapse;
+  border-spacing: 0;
   -webkit-overflow-scrolling: touch;
+}
+
+.markdown-body table tr {
+  background-color: transparent;
+  border-top: none;
+}
+
+.markdown-body table tr:nth-child(2n) {
+  background-color: transparent;
 }
 
 .markdown-body table th,
 .markdown-body table td {
-  vertical-align: top;
+  padding: 8px 12px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.markdown-body table th {
+  background-color: rgba(127, 127, 127, 0.14);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.markdown-body table th:first-child,
+.markdown-body table td:first-child {
+  text-align: left;
+}
+
+// WordPress 表情图片（wp-smiley）原始尺寸 72x72 且没有宽高属性，按 1em 大小显示
+.markdown-body img.wp-smiley,
+.markdown-body img[src*="s.w.org/images/core/emoji"] {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0 0.1em;
+  vertical-align: -0.15em;
+  border: none;
+  background: transparent;
 }
