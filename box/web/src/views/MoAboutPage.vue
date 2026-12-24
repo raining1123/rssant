@@ -26,16 +26,7 @@
         </div>
         <MoContact />
         <div class="center footer-links">
-          <a
-            class="link"
-            href="https://github.com/anyant/rssant"
-            target="_blank"
-          >GitHub开源</a>
-          <a
-            class="link"
-            :href="changelogUrl"
-            target="_blank"
-          >更新日志</a>
+          需要自行docker部署
         </div>
         <div class="legal-links">
           <router-link to="/terms">用户协议</router-link>
@@ -52,13 +43,8 @@ import MoLayout from '@/components/MoLayout'
 import MoBackHeader from '@/components/MoBackHeader'
 import MoContact from '@/components/MoContact'
 
-const changelogUrl = location.origin + '/changelog'
-
 export default {
   components: { MoLayout, MoBackHeader, MoContact },
-  data() {
-    return { changelogUrl }
-  },
 }
 </script>
 
