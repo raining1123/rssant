@@ -15,6 +15,7 @@
         name="标题"
         :value="feedTitle"
         editable
+        click-to-edit
         @save="onSaveTitle"
       ></MoFeedDetailInfoItem>
       <MoFeedDetailInfoItem
@@ -28,12 +29,25 @@
         <MoGroupNameSelector @select="onSelectGroup"></MoGroupNameSelector>
       </MoFeedDetailInfoItem>
       <MoFeedDetailInfoItem
-        v-for="item in feedInfo"
+        v-for="item in feedInfoBasic"
         :key="item.name"
         :name="item.name"
         :type="item.type"
         :value="item.value"
       ></MoFeedDetailInfoItem>
+      <div class="more-info-toggle" @click="showMoreInfo = !showMoreInfo">
+        <span>{{ showMoreInfo ? '收起详细信息' : '展开供稿地址及更多信息' }}</span>
+        <span class="more-info-arrow" :class="{'is-open': showMoreInfo}">▾</span>
+      </div>
+      <template v-if="showMoreInfo">
+        <MoFeedDetailInfoItem
+          v-for="item in feedInfoExtra"
+          :key="item.name"
+          :name="item.name"
+          :type="item.type"
+          :value="item.value"
+        ></MoFeedDetailInfoItem>
+      </template>
     </div>
   </MoLayout>
 </template>
@@ -179,6 +193,7 @@ export default {
   data() {
     return {
       exporting: false,
+      showMoreInfo: false,
     }
   },
   async mounted() {
@@ -197,6 +212,16 @@ export default {
     },
     feedGroup() {
       return feedStore.groupOf(this.feed)
+    },
+    feedInfoBasic() {
+      return this.feedInfo.slice(0, this.moreInfoStart)
+    },
+    feedInfoExtra() {
+      return this.feedInfo.slice(this.moreInfoStart)
+    },
+    moreInfoStart() {
+      let index = FEED_FIELDS.findIndex(field => field.name === '供稿地址')
+      return index < 0 ? FEED_FIELDS.length : index
     },
     feedInfo() {
       let feed = this.feed
@@ -309,6 +334,28 @@ export default {
 
 .group-name-selector {
   margin-left: 80 * @pr;
+}
+
+.more-info-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14 * @pr;
+  padding: 8 * @pr 0;
+  color: @antBlue;
+  font-size: 14 * @pr;
+  cursor: pointer;
+  user-select: none;
+  border-top: 1 * @pr solid @antLineGrey;
+}
+
+.more-info-arrow {
+  display: inline-block;
+  margin-left: 6 * @pr;
+  transition: transform 0.15s ease;
+  &.is-open {
+    transform: rotate(180deg);
+  }
 }
 
 .action-icon {
