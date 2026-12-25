@@ -3,6 +3,7 @@
     <MoHeader border board v-show="showHeader">
       <div class="left">
         <MoDebugTool class="title">蚁阅</MoDebugTool>
+        <span class="app-version">rssant v.26122501</span>
         <button
           type="button"
           class="action-ai"
@@ -597,6 +598,22 @@ export default {
   font-size: 16 * @pr;
   line-height: 22 * @pr;
   cursor: default;
+}
+
+// 版本标识：紧跟「蚁阅」标题，浅灰小字，不挤占右侧操作区
+.app-version {
+  margin-left: 6 * @pr;
+  color: @antTextLight;
+  font-size: 11 * @pr;
+  line-height: 22 * @pr;
+  white-space: nowrap;
+  cursor: default;
+}
+
+@media (max-width: 380px) {
+  .app-version {
+    display: none;
+  }
 }
 
 .action-ai {
