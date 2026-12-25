@@ -6,6 +6,7 @@ from django.db.models import Q
 from rest_framework.response import Response
 
 from django_rest_validr import RestRouter, T
+from sqlalchemy.sql import text as sql
 from rssant_api.api_service import API_SERVICE
 from rssant_api.export import build_favorites_zip, export_response
 from rssant_api.models import (
@@ -26,11 +27,14 @@ from rssant_api.models.errors import (
 )
 from rssant_api.models.helper import ConcurrentUpdateError
 from rssant_api.models.story import StoryDetailSchema
+from rssant_api.models.story_service import POSTGRES_CLIENT
+from rssant_api.models.story_storage.common.story_data import StoryData
+from rssant_api.models.story_storage.postgres.postgres_sharding import sharding_for
 from rssant_common.image_token import ImageToken
 from rssant_config import CONFIG
 from rssant_feedlib import FeedResponseStatus
 from rssant_feedlib.fulltext import FulltextAcceptStrategy
-from rssant_feedlib.processor import story_html_to_markdown
+from rssant_feedlib.processor import story_html_to_markdown, story_html_to_text
 
 from .helper import check_unionid
 from .publish import PublishView, is_only_publish, require_publish_user
@@ -260,6 +264,44 @@ def story_query_favorited(
     )
 
 
+SEARCH_MAX_STORY_SCAN = 20000
+SEARCH_MAX_CONTENT_SCAN = 5000
+SEARCH_CONTENT_BATCH = 200
+
+
+def _scan_story_content_texts(story_infos):
+    """从正文分卷存储里解码文章正文，返回 {story_id: 纯文本小写}。"""
+    groups = {}
+    for info in story_infos:
+        volume = sharding_for(info.feed_id)
+        groups.setdefault(volume, []).append(info)
+    result = {}
+    for volume, infos in groups.items():
+        table = POSTGRES_CLIENT.get_table(volume)
+        engine = POSTGRES_CLIENT.get_engine(volume)
+        query = sql(
+            'SELECT id, content FROM {table} WHERE id IN :id_tuple'.format(table=table)
+        )
+        for begin in range(0, len(infos), SEARCH_CONTENT_BATCH):
+            chunk = infos[begin : begin + SEARCH_CONTENT_BATCH]
+            id_tuple = tuple(info.id for info in chunk)
+            try:
+                with engine.connect() as conn:
+                    rows = list(conn.execute(query, id_tuple=id_tuple).fetchall())
+            except Exception as ex:
+                LOG.warning('story content search failed volume=%s: %s', volume, ex)
+                continue
+            for story_id, raw in rows:
+                if not raw:
+                    continue
+                try:
+                    html = StoryData.decode_text(raw)
+                    result[story_id] = story_html_to_text(html).lower()
+                except Exception:
+                    continue
+    return result
+
+
 @StoryView.post('story.search')
 def story_search(
     request,
@@ -268,38 +310,72 @@ def story_search(
     offset: T.int.min(0).default(0),
     detail: StoryDetailSchema,
 ) -> StoryResultSchema:
-    """按标题或摘要搜索当前用户已订阅的文章"""
-    keyword = q.strip()
+    """全文搜索当前用户已订阅的文章：标题、摘要、正文。"""
+    keyword = q.strip().lower()
+    user_id = request.user.id
+    empty = dict(total=0, size=0, offset=offset, storys=[])
     if not keyword:
-        return dict(total=0, size=0, offset=offset, storys=[])
-    qs = (
-        UserStory.objects.filter(user_id=request.user.id)
-        .filter(
-            Q(story__title__icontains=keyword)
-            | Q(story__summary__icontains=keyword)
-        )
-        .select_related('story', 'user_feed', 'user_feed__feed')
+        return empty
+    user_feeds = list(
+        UserFeed.objects.filter(user_id=user_id).select_related('feed')
     )
-    total = qs.count()
-    rows = list(
-        qs.order_by('-story__dt_published', '-offset')[offset : offset + limit]
+    if not user_feeds:
+        return empty
+    feed_map = {x.feed_id: x for x in user_feeds}
+    id_filter = Q()
+    for feed_id in feed_map:
+        id_filter |= Q(pk__gte=(feed_id << 32), pk__lt=((feed_id + 1) << 32))
+    infos = list(
+        StoryInfo.objects.filter(id_filter)
+        .order_by('-dt_published', '-id')[:SEARCH_MAX_STORY_SCAN]
     )
+    hit_infos = []
+    need_content = []
+    for info in infos:
+        if (
+            keyword in (info.title or '').lower()
+            or keyword in (info.summary or '').lower()
+        ):
+            hit_infos.append(info)
+        elif len(need_content) < SEARCH_MAX_CONTENT_SCAN:
+            need_content.append(info)
+    if need_content:
+        contents = _scan_story_content_texts(need_content)
+        for info in need_content:
+            text = contents.get(info.id)
+            if text and keyword in text:
+                hit_infos.append(info)
+    hit_infos.sort(key=lambda x: (x.dt_published, x.id), reverse=True)
+    total = len(hit_infos)
+    rows = hit_infos[offset : offset + limit]
+    user_story_map = {}
+    if rows:
+        page_feed_ids = set(info.feed_id for info in rows)
+        page_offsets = set(info.offset for info in rows)
+        user_story_map = {
+            (x.feed_id, x.offset): x
+            for x in UserStory.objects.filter(
+                user_id=user_id, feed_id__in=page_feed_ids, offset__in=page_offsets
+            )
+        }
     storys = []
-    for row in rows:
-        user_feed = row.user_feed
+    for info in rows:
+        user_feed = feed_map.get(info.feed_id)
+        if user_feed is None:
+            continue
         union_story = UnionStory(
-            row.story,
-            user_id=request.user.id,
-            user_feed_id=row.user_feed_id,
-            user_story=row,
+            info,
+            user_id=user_id,
+            user_feed_id=user_feed.id,
+            user_story=user_story_map.get((info.feed_id, info.offset)),
             detail=detail,
             story_offset=user_feed.story_offset,
             feed_title=user_feed.title or user_feed.feed.title,
             feed_group=user_feed.group,
         )
         ret = union_story.to_dict()
-        ret.setdefault('summary', row.story.summary)
-        ret.setdefault('dt_published', row.story.dt_published)
+        ret.setdefault('summary', info.summary)
+        ret.setdefault('dt_published', info.dt_published)
         storys.append(ret)
     return dict(
         total=total,
