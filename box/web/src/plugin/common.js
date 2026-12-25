@@ -23,7 +23,8 @@ export const antLineGrey = '#EAEAEA' // 线条浅灰
 
 // 页面布局，注意和 common.less 保持一致
 function computeLayout(windowInnerWidth) {
-  const appWidth = Math.min(1500, windowInnerWidth)
+  // 宽屏不设上限，左右栏直接顶住浏览器边框
+  const appWidth = windowInnerWidth
   let mode = 'mobile'
   if (appWidth >= 800) {
     mode = 'board'
