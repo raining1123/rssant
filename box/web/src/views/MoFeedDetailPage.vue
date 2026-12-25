@@ -36,7 +36,7 @@
         :value="item.value"
       ></MoFeedDetailInfoItem>
       <div class="more-info-toggle" @click="showMoreInfo = !showMoreInfo">
-        <span>{{ showMoreInfo ? '收起详细信息' : '展开供稿地址及更多信息' }}</span>
+        <span>{{ showMoreInfo ? '收起详细信息' : '展开更多信息' }}</span>
         <span class="more-info-arrow" :class="{'is-open': showMoreInfo}">▾</span>
       </div>
       <template v-if="showMoreInfo">
@@ -221,7 +221,8 @@ export default {
     },
     moreInfoStart() {
       let index = FEED_FIELDS.findIndex(field => field.name === '供稿地址')
-      return index < 0 ? FEED_FIELDS.length : index
+      // 供稿地址本身默认显示，仅折叠它之后的字段
+      return index < 0 ? FEED_FIELDS.length : index + 1
     },
     feedInfo() {
       let feed = this.feed
