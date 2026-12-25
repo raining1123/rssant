@@ -3,7 +3,7 @@
     <MoHeader border board v-show="showHeader">
       <div class="left">
         <MoDebugTool class="title">蚁阅</MoDebugTool>
-        <span class="app-version">rssant v.26122506</span>
+        <span class="app-brand">rssant</span>
         <button
           type="button"
           class="action-ai"
@@ -153,6 +153,7 @@
         ></MoFeedVirtualItem>
       </transition-group>
     </div>
+    <div class="app-version-bar"><span class="app-version">26122507</span></div>
     <!-- pre-load muse-ui icons -->
     <mu-icon value="favorite" v-if="isReady" style="position:fixed;top:-100px;" />
     <!-- end pre-load muse-ui icons -->
@@ -621,20 +622,34 @@ export default {
   cursor: default;
 }
 
-// 版本标识：紧跟「蚁阅」标题，浅灰小字，不挤占右侧操作区
-.app-version {
+// rssant 字号与「蚁阅」保持一致
+.app-brand {
   margin-left: 6 * @pr;
-  color: @antTextLight;
-  font-size: 11 * @pr;
+  color: @antTextBlack;
+  font-weight: bold;
+  font-size: 16 * @pr;
   line-height: 22 * @pr;
   white-space: nowrap;
   cursor: default;
 }
 
-@media (max-width: 380px) {
-  .app-version {
-    display: none;
-  }
+// 版本号固定在左栏最底部，浅灰小字，不挡列表交互
+.app-version-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 2 * @pr 16 * @pr 4 * @pr;
+  pointer-events: none;
+  background: @antBackGrey;
+  z-index: 5;
+}
+
+.app-version {
+  color: @antTextLight;
+  font-size: 11 * @pr;
+  line-height: 18 * @pr;
+  white-space: nowrap;
+  cursor: default;
 }
 
 .action-ai {
