@@ -41,7 +41,7 @@ export default {
 #app {
   position: relative;
   min-width: @minWidth;
-  max-width: @maxWidth;
+  width: 100%;
   margin: 0 auto;
 }
 </style>
