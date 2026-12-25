@@ -1,5 +1,5 @@
 <template>
-  <div class="feed-detail-info-item" :class="{'editable': editable}">
+  <div class="feed-detail-info-item" :class="{'editable': editable, 'click-to-edit': clickToEdit}">
     <div class="item-main">
       <span class="item-name">{{ name }}</span>
       <div class="item-info">
@@ -15,13 +15,15 @@
             class="item-link"
             :href="link || value"
             target="_blank"
+            @click="onClickValue"
           >{{ value }}</a>
           <router-link
             v-else-if="type === 'router-link'"
             class="item-link"
             :to="link || value"
+            @click.native="onClickValue"
           >{{ value }}</router-link>
-          <span v-else class="item-value">{{ value }}</span>
+          <span v-else class="item-value" @click="onClickValue">{{ value }}</span>
           <span v-if="editable" class="item-button item-button-edit" @click="onEdit()">
             <fa-icon class="item-button-icon" icon="edit" />
           </span>
@@ -42,6 +44,7 @@ export default {
     value: [Number, String],
     link: String,
     editable: Boolean,
+    clickToEdit: Boolean,
   },
   data() {
     return {
@@ -54,6 +57,15 @@ export default {
   methods: {
     setEditValue(value) {
       this.editValue = value
+    },
+    onClickValue(e) {
+      if (!this.editable || !this.clickToEdit) {
+        return
+      }
+      if (e && typeof e.preventDefault === 'function') {
+        e.preventDefault()
+      }
+      this.onEdit()
     },
     onEdit() {
       this.editValue = this.value
@@ -182,5 +194,10 @@ export default {
   .item-button-icon {
     height: 16 * @pr;
   }
+}
+
+.click-to-edit .item-value,
+.click-to-edit .item-link {
+  cursor: pointer;
 }
 </style>
