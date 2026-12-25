@@ -694,8 +694,10 @@ export default {
   cursor: pointer;
 }
 
+// 选中态用浅蓝底色，避免外溢阴影在行间形成蓝灰细线
 .list .active-item {
-  box-shadow: 0 0 4 * @pr 0 @antInk;
+  background: #eef4f8 !important;
+  box-shadow: none !important;
 }
 
 .list-upper {
