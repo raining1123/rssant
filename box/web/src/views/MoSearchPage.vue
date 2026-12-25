@@ -31,12 +31,12 @@
           class="search-item"
           @click="openStory(story)"
         >
-          <div class="search-item-title">{{ story.title || '无标题' }}</div>
+          <div class="search-item-title" v-html="highlightHtml(story.title || '无标题', lastKeyword)"></div>
           <div class="search-item-meta">
             <span v-if="story.feed && story.feed.title" class="search-item-feed">{{ story.feed.title }}</span>
             <span class="search-item-date">{{ formatDateFriendly(story.dt_published) }}</span>
           </div>
-          <div class="search-item-summary" v-if="story.summary">{{ plainSummary(story.summary) }}</div>
+          <div class="search-item-summary" v-if="story.summary" v-html="highlightHtml(story.summary, lastKeyword)"></div>
         </div>
       </div>
       <div class="search-more" v-if="storys.length > 0 && storys.length < total">
@@ -88,6 +88,29 @@ export default {
         .replace(/&quot;/g, '"')
         .replace(/\s+/g, ' ')
         .trim()
+    },
+    escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+    },
+    highlightHtml(text, keyword) {
+      let plain = this.plainSummary(text)
+      let kw = (keyword || '').trim()
+      if (!kw) {
+        return this.escapeHtml(plain)
+      }
+      let escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      let regex = new RegExp('(' + escapedKw + ')', 'gi')
+      let parts = plain.split(regex)
+      return parts
+        .map((part, index) => (index % 2 === 1
+          ? `<mark class="search-highlight">${this.escapeHtml(part)}</mark>`
+          : this.escapeHtml(part)))
+        .join('')
     },
     onSubmit() {
       this.doSearch(true)
@@ -211,6 +234,13 @@ export default {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.search-highlight {
+  background: #ffe58f;
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2 * @pr;
 }
 
 .search-more {
