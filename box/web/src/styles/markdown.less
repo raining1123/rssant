@@ -70,9 +70,9 @@
   outline: none;
 }
 
-// fix content overflow, eg: inline MathJax
-.markdown-body > *,
-.markdown-body > div > * {
+// fix content overflow, eg: inline MathJax（排除 table，否则会破坏表格列宽）
+.markdown-body > *:not(table),
+.markdown-body > div > *:not(table) {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -101,16 +101,20 @@
   white-space: pre;
 }
 
-// 表格：标准 table 布局，撑满正文宽度，列宽按内容自动分配，表头灰底、单元格居中
-.markdown-body table {
-  display: table;
-  width: 100%;
-  max-width: 100%;
-  margin: 1em 0;
+// 表格：对齐 sspai 原网页效果，标准 table 布局、满宽、左对齐、浅灰表头、细边框
+// 关键：覆盖上面 .markdown-body > * 的 overflow-x:auto，否则 thead 会收缩成窄列
+.markdown-body table,
+.markdown-body > div > table {
+  display: table !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 1em 0 !important;
   border-collapse: collapse;
   border-spacing: 0;
   table-layout: auto;
-  overflow: visible;
+  overflow: visible !important;
+  overflow-x: visible !important;
+  overflow-y: visible !important;
 }
 
 .markdown-body table tr {
@@ -124,23 +128,18 @@
 
 .markdown-body table th,
 .markdown-body table td {
-  padding: 8px 12px;
-  border: 1px solid rgba(127, 127, 127, 0.35);
+  padding: 16px 20px;
+  border: 1px solid rgba(127, 127, 127, 0.2);
   vertical-align: middle;
-  text-align: center;
+  text-align: left;
   line-height: 1.5;
   word-break: break-word;
   overflow-wrap: break-word;
 }
 
 .markdown-body table th {
-  background-color: rgba(127, 127, 127, 0.14);
+  background-color: rgba(127, 127, 127, 0.08);
   font-weight: bold;
-}
-
-.markdown-body table th:first-child,
-.markdown-body table td:first-child {
-  text-align: left;
 }
 
 // 文章图片：去掉 figure 默认左右边距，图片按正文宽度自适应撑满
