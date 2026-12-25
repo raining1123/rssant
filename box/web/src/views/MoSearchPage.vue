@@ -9,14 +9,14 @@
           v-model="keyword"
           class="search-input"
           type="search"
-          placeholder="搜索标题或摘要"
+          placeholder="搜索标题、摘要或正文"
           autocomplete="off"
         />
         <mu-button small color="primary" type="submit" :disabled="loading || !keyword.trim()">
           搜索
         </mu-button>
       </form>
-      <div class="search-tip" v-if="!searched">输入关键词，搜索已订阅文章</div>
+      <div class="search-tip" v-if="!searched">输入关键词，全文搜索已订阅文章（含正文）</div>
       <div class="search-tip" v-else-if="loading && storys.length === 0">搜索中…</div>
       <div class="search-tip" v-else-if="searched && !loading && storys.length === 0">
         没有找到与「{{ lastKeyword }}」相关的文章
