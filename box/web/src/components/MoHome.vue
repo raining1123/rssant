@@ -3,7 +3,7 @@
     <MoHeader border board v-show="showHeader">
       <div class="left">
         <MoDebugTool class="title">蚁阅</MoDebugTool>
-        <span class="app-version">rssant v.26122502</span>
+        <span class="app-version">rssant v.26122503</span>
         <button
           type="button"
           class="action-ai"
