@@ -16,6 +16,8 @@ function isLikelySupportPWA() {
   return isSupport
 }
 
+let shouldReload = false
+
 function registerServiceWorker() {
   if (!hasPWA || process.env.NODE_ENV !== 'production') {
     return
@@ -34,7 +36,13 @@ function registerServiceWorker() {
       console.log('New content is downloading.')
     },
     updated() {
-      console.log('New content is available; please refresh.')
+      console.log('New content is available; reloading.')
+      shouldReload = true
+      navigator.serviceWorker.getRegistration().then(function(reg) {
+        if (reg && reg.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+        }
+      })
     },
     offline() {
       console.log('No internet connection found. App is running in offline mode.')
@@ -42,6 +50,15 @@ function registerServiceWorker() {
     error(error) {
       console.error('Error during service worker registration:', error)
     },
+  })
+}
+
+if (hasPWA) {
+  navigator.serviceWorker.addEventListener('controllerchange', function() {
+    if (shouldReload) {
+      shouldReload = false
+      window.location.reload()
+    }
   })
 }
 
