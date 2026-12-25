@@ -319,6 +319,18 @@ export const feedStore = hamiVuex.store({
       })
     })
   },
+  SET_ALL_UNREAD({ feedIds }) {
+    this.$patch(state => {
+      feedIds.forEach(feedId => {
+        let feed = state.feeds[feedId]
+        if (_.isNil(feed)) {
+          return
+        }
+        feed.story_offset = 0
+        feed.num_unread_storys = feed.total_storys
+      })
+    })
+  },
   get isLoading() {
     return this.loading.isLoading
   },
@@ -503,6 +515,12 @@ export const feedStore = hamiVuex.store({
     if (feedIds.length > 0) {
       await API.feed.setAllReaded({ ids: feedIds })
       this.SET_ALL_READED({ feedIds })
+    }
+  },
+  async setAllUnread({ feedIds }) {
+    if (feedIds.length > 0) {
+      await API.feed.setAllUnread({ ids: feedIds })
+      this.SET_ALL_UNREAD({ feedIds })
     }
   },
 })
