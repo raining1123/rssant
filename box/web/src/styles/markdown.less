@@ -19,11 +19,16 @@
 }
 
 // 代码块样式优化
+// 注意：tbody/tr/td 变块级只针对语法高亮的 .highlight；
+// 普通数据表格常被 <figure> 包裹（如 <figure class="wp-block-table"><table>），
+// 若作用于 figure 会把每一行单元格拆成竖排，破坏表格列布局。
 .markdown-body figure,
 .markdown-body .highlight {
   position: relative;
   margin: 1em 0;
+}
 
+.markdown-body .highlight {
   tbody,
   tr,
   td {
