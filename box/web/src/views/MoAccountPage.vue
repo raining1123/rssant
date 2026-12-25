@@ -88,11 +88,11 @@
     >
       <div class="story-order-option">
         <mu-radio value="old_first" v-model="storyOrderValue" label="最早在前" :ripple="false"></mu-radio>
-        <div class="story-order-desc">打开一篇，更早的标为已读</div>
+        <div class="story-order-desc">从旧到新排（老的在上）；打开一篇，它和更早的都算已读</div>
       </div>
       <div class="story-order-option">
         <mu-radio value="new_first" v-model="storyOrderValue" label="最新在前" :ripple="false"></mu-radio>
-        <div class="story-order-desc">打开一篇，只标这一篇</div>
+        <div class="story-order-desc">从新到旧排（新的在上，默认）；打开一篇，只算这一篇已读</div>
       </div>
       <mu-button slot="actions" flat color="primary" @click="onConfirmStoryOrder">确定</mu-button>
     </mu-dialog>
