@@ -279,6 +279,16 @@ def feed_set_all_readed(
     return dict(num_updated=num_updated)
 
 
+@FeedView.post('feed.set_all_unread')
+def feed_set_all_unread(
+    request,
+    ids: T.list(T.feed_unionid.object).maxlen(MAX_FEED_COUNT).optional,
+) -> T.dict(num_updated=T.int):
+    check_unionid(request.user, ids)
+    num_updated = UnionFeed.set_all_unread_by_user(user_id=request.user.id, ids=ids)
+    return dict(num_updated=num_updated)
+
+
 @DeprecatedFeedView.delete('feed/<slug:id>')
 @FeedView.post('feed.delete')
 def feed_delete(request, id: T.feed_unionid.object):
