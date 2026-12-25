@@ -113,11 +113,10 @@ export default {
       return this.isReady && this.hasBoard && this.$route.path === '/'
     },
     layoutStyle() {
-      let marginWidth = (this.$LAYOUT.windowInnerWidth - this.$LAYOUT.appWidth) / 2
       let style = {
         position: 'fixed',
-        left: `${marginWidth}px`,
-        right: `${marginWidth}px`,
+        left: 0,
+        right: 0,
         top: 0,
         bottom: 0,
       }
