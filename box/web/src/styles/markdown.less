@@ -101,17 +101,16 @@
   white-space: pre;
 }
 
-// 表格：撑满正文宽度，过宽时表格内部横向滚动；表头加灰底、单元格居中
+// 表格：标准 table 布局，撑满正文宽度，列宽按内容自动分配，表头灰底、单元格居中
 .markdown-body table {
-  display: block;
+  display: table;
   width: 100%;
   max-width: 100%;
   margin: 1em 0;
-  overflow-x: auto;
-  overflow-y: hidden;
   border-collapse: collapse;
   border-spacing: 0;
-  -webkit-overflow-scrolling: touch;
+  table-layout: auto;
+  overflow: visible;
 }
 
 .markdown-body table tr {
@@ -131,12 +130,12 @@
   text-align: center;
   line-height: 1.5;
   word-break: break-word;
+  overflow-wrap: break-word;
 }
 
 .markdown-body table th {
   background-color: rgba(127, 127, 127, 0.14);
   font-weight: bold;
-  white-space: nowrap;
 }
 
 .markdown-body table th:first-child,
