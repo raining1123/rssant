@@ -268,6 +268,9 @@ const API = {
     setAllReaded({ ids } = {}) {
       return client.post(`/feed.set_all_readed`, { ids })
     },
+    setAllUnread({ ids } = {}) {
+      return client.post(`/feed.set_all_unread`, { ids })
+    },
     import({ text, group }) {
       return client.post('/feed.import', { text, group })
     },
