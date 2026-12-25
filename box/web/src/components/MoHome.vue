@@ -3,7 +3,7 @@
     <MoHeader border board v-show="showHeader">
       <div class="left">
         <MoDebugTool class="title">蚁阅</MoDebugTool>
-        <span class="app-version">rssant v.26122504</span>
+        <span class="app-version">rssant v.26122506</span>
         <button
           type="button"
           class="action-ai"
@@ -23,7 +23,11 @@
         </button>
       </div>
       <div class="right">
-        <MoReadedButton @click="setAllReaded" class="action-readed"></MoReadedButton>
+        <MoReadedButton
+          @click="setAllReaded"
+          :tip-text="readedButtonTip"
+          class="action-readed"
+        ></MoReadedButton>
         <mu-button
           ref="wizardTrigger"
           icon
@@ -206,6 +210,13 @@ export default {
     }
   },
   computed: {
+    readedButtonTip() {
+      let hasUnread = feedStore.feedIds.some(id => {
+        let feed = feedStore.get(id)
+        return !!feed && feed.num_unread_storys > 0
+      })
+      return hasUnread ? '按住全标已读' : '按住恢复全部未读'
+    },
     currentFeedId() {
       return this.$route.query.id || null
     },
@@ -407,9 +418,19 @@ export default {
         this.isHelpReaded = true
       }
     },
-    setAllReaded() {
+    async setAllReaded() {
       let feedIds = feedStore.feedIds
-      feedStore.setAllReaded({ feedIds })
+      let hasUnread = feedIds.some(id => {
+        let feed = feedStore.get(id)
+        return !!feed && feed.num_unread_storys > 0
+      })
+      if (hasUnread) {
+        await feedStore.setAllReaded({ feedIds })
+      } else {
+        // 再次长按：所有订阅恢复全部未读
+        await feedStore.setAllUnread({ feedIds })
+        window.location.reload()
+      }
     },
     isReaded(story) {
       return storyStore.isReaded(story)
