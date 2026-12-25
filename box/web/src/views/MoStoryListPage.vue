@@ -13,7 +13,11 @@
       >
         <fa-icon size="18" icon="sort" />
       </mu-button>
-      <MoReadedButton @click="setAllReaded" class="action-readed"></MoReadedButton>
+      <MoReadedButton
+        @click="setAllReaded"
+        :tip-text="readedButtonTip"
+        class="action-readed"
+      ></MoReadedButton>
       <mu-button icon class="action-detail" @click="goFeedDetail">
         <fa-icon size="18" icon="info-circle" />
       </mu-button>
@@ -109,6 +113,11 @@ export default {
       }
       let num = this.feed.num_unread_storys
       return num > 0 ? `#${num}# ` : ''
+    },
+    readedButtonTip() {
+      return _.isNil(this.feed) || this.feed.num_unread_storys > 0
+        ? '按住全标已读'
+        : '按住恢复全部未读'
     },
     beginOffset() {
       let offset = storyStore.loadedOffset(this.feedId)
@@ -246,8 +255,18 @@ export default {
       localConfig.STORY_ORDER.set(this.isNewFirst ? 'old_first' : 'new_first')
       window.location.reload()
     },
-    setAllReaded() {
-        feedStore.setStoryOffset({ feedId: this.feed.id, offset: this.feed.total_storys })
+    async setAllReaded() {
+      let feed = this.feed
+      if (_.isNil(feed)) {
+        return
+      }
+      if (feed.num_unread_storys > 0) {
+        await feedStore.setStoryOffset({ feedId: feed.id, offset: feed.total_storys })
+      } else {
+        // 再次长按：把阅读游标归零并清掉单篇已读标记，让整份订阅恢复全部未读
+        await feedStore.setAllUnread({ feedIds: [feed.id] })
+        window.location.reload()
+      }
     },
     goFeedDetail() {
       this.$router.push(`/feed-detail?id=${this.feedId}`)
