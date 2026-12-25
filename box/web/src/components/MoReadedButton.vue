@@ -3,7 +3,7 @@
     <div class="readed-action">
       <fa-icon class="readed-icon" icon="check" :size="16" />
     </div>
-    <MoHeaderTip :open.sync="isTipActive" :trigger="tipTrigger" content="按住全标已读" />
+    <MoHeaderTip :open.sync="isTipActive" :trigger="tipTrigger" :content="tipText" />
   </div>
 </template>
 
@@ -17,6 +17,12 @@ const TIP_DURATION = 3000
 
 export default {
   components: { MoHeaderTip },
+  props: {
+    tipText: {
+      type: String,
+      default: '按住全标已读',
+    },
+  },
   data() {
     return {
       tipTrigger: null,
