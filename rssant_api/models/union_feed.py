@@ -20,6 +20,7 @@ from .feed import (
     UserFeed,
 )
 from .feed_creation import FeedCreateResult, FeedCreation, FeedUrlMap
+from .story import UserStory
 
 FeedImportItem = namedtuple('FeedImportItem', 'url, title, group')
 
@@ -403,6 +404,30 @@ class UnionFeed:
             for user_feed in updates:
                 user_feed.save()
         return len(updates)
+
+    @staticmethod
+    def set_all_unread_by_user(user_id, ids=None) -> int:
+        """把阅读游标归零并清除单篇已读标记，让订阅恢复全部未读。"""
+        if ids is not None and not ids:
+            return 0
+        q = UserFeed.objects.filter(user_id=user_id)
+        if ids is not None:
+            q = q.filter(feed_id__in=[x.feed_id for x in ids])
+        q = q.only('_version', 'id', 'story_offset', 'feed_id', 'dt_updated')
+        user_feeds = list(q.all())
+        now = timezone.now()
+        with transaction.atomic():
+            for user_feed in user_feeds:
+                if user_feed.story_offset != 0:
+                    user_feed.story_offset = 0
+                    user_feed.dt_updated = now
+                    user_feed.save()
+            target_feed_ids = [x.feed_id for x in user_feeds]
+            if target_feed_ids:
+                UserStory.objects.filter(
+                    user_id=user_id, feed_id__in=target_feed_ids, is_read=True
+                ).update(is_read=False)
+        return len(user_feeds)
 
     @staticmethod
     def delete_all(user_id, ids=None) -> int:
