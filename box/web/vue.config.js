@@ -10,7 +10,7 @@ module.exports = {
     workboxPluginMode: 'GenerateSW',
     workboxOptions: {
       // 改动 cacheId 会让浏览器整包丢弃旧缓存并重新拉取，用于强制刷新
-      cacheId: 'rssant-custom-20261225',
+      cacheId: 'rssant-custom-20261225b',
       // https://github.com/GoogleChrome/workbox/releases
       // https://developers.google.com/web/tools/workbox/modules/workbox-webpack-plugin
       importWorkboxFrom: 'local',
