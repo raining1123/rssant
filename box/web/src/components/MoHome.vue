@@ -3,7 +3,7 @@
     <MoHeader border board v-show="showHeader">
       <div class="left">
         <MoDebugTool class="title">蚁阅</MoDebugTool>
-        <span class="app-version">rssant v.26122501</span>
+        <span class="app-version">rssant v.26122502</span>
         <button
           type="button"
           class="action-ai"
@@ -172,7 +172,7 @@ import { storyStore } from '@/store/story'
 import { rootStore } from '@/store/root'
 import { feedStore } from '@/store/feed'
 
-const ITEM_HEIGHT = 42
+const ITEM_HEIGHT = 48
 const PAGE_SIZE = Math.ceil(window.innerHeight / ITEM_HEIGHT)
 
 export default {
@@ -569,11 +569,11 @@ export default {
 }
 
 .reader-group-item {
-  margin-top: 12 * @pr;
+  margin-top: 8 * @pr;
 }
 
 .reader-feed-item {
-  margin-top: 2 * @pr;
+  margin-top: 8 * @pr;
 }
 
 // 首项不要额外顶部间距，避免列表和头部之间多出一条空白
@@ -707,7 +707,7 @@ export default {
 
 .list .feed-group-item,
 .list .feed-item {
-  margin-top: 2 * @pr;
+  margin-top: 8 * @pr;
   cursor: pointer;
 }
 
