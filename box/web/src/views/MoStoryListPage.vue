@@ -134,7 +134,7 @@ export default {
       }
       let storys = storyStore.getListByFeed(this.feedId)
       return _.filter(storys, (s) => {
-        return s.offset >= offset.begin && s.offset <= offset.end
+        return s.listOffset >= offset.begin && s.listOffset <= offset.end
       })
     },
     isNewFirst() {
@@ -163,7 +163,7 @@ export default {
     isReaded() {
       let feed = this.feed
       return (story) => {
-        return story.is_read || story.offset < feed.story_offset
+        return story.is_read || story.listOffset < feed.story_offset
       }
     },
     lastReadingOffset() {
@@ -179,7 +179,7 @@ export default {
           return !_.isNil(lastReadingOffset) && story.offset === lastReadingOffset
         }
         let isReading = !_.isNil(this.readingStoryOffset) && story.offset === this.readingStoryOffset
-        let isLastOpened = story.offset === feed.story_offset - 1
+        let isLastOpened = story.listOffset === feed.story_offset - 1
         return isReading || isLastOpened
       }
     },
@@ -222,6 +222,10 @@ export default {
       })
     },
     getNextStoryInfo({ feedId, offset }) {
+      const index = this.storyList.findIndex(item => item.offset === offset)
+      if (index >= 0 && this.storyList[index + 1]) {
+        return { story: this.storyList[index + 1], shouldLoadNext: true }
+      }
       let nextOffset = this.isNewFirst ? offset - 1 : offset + 1
       if (nextOffset < 0) {
         return { story: null, shouldLoadNext: false }

@@ -432,7 +432,7 @@ export default {
     }
   },
   mounted() {
-    reportEvent('AI_READ_OPEN')
+    reportEvent('AI_READ_OPEN', this.isWelcome ? 'welcome' : 'entry')
   },
   beforeDestroy() {
     if (this.copyTimer) {
@@ -491,6 +491,8 @@ export default {
         '- 帮我管理订阅、维护本地阅读库，并生成本地可打开阅读的每日精选网页（含完整原文）。',
         '- 除指南里明确写明的默认规则和已确认的偏好外，修改我的订阅或阅读状态前先问我。',
         '- 返回 401 说明令牌已失效，请提醒我到蚁阅「用 AI 阅读」重新复制提示词。',
+        '- 收到 402 vip_expired 时，告诉用户 VIP 已到期，附上返回的充值链接，停止本次阅读。',
+        '- 看到“蚁阅工具包有新版本”时，按阅读指南里的升级步骤处理。',
       ].join('\n')
     },
     async copyText(text) {

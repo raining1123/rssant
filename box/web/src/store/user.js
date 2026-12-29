@@ -3,6 +3,7 @@ import Loading from '@/plugin/loading'
 import { API } from '@/plugin/api'
 import { isLaunchFromPWA } from '@/plugin/pwa'
 import { reportEvent } from '@/plugin/metric'
+import { startGithubLogin } from '@/plugin/githubLogin'
 import localFeeds from '@/plugin/localFeeds'
 import localConfig from '@/plugin/localConfig'
 import { resetDiscoverAutoEntry } from '@/plugin/discover'
@@ -44,6 +45,17 @@ export const userStore = hamiVuex.store({
         state.loginUser.has_usable_password = true
       })
     }
+  },
+  CLEAR_LOGIN() {
+    localConfig.LOGIN_TOKEN.set(null)
+    localFeeds.clear()
+    resetDiscoverAutoEntry()
+    this.$patch({
+      loginUser: null,
+      loginToken: null,
+      loginDate: null,
+      vipCustomer: null,
+    })
   },
   SET_VIP_CUSTOMER(customer) {
     this.$patch({ vipCustomer: customer })
@@ -120,6 +132,9 @@ export const userStore = hamiVuex.store({
       }
       this.LOGIN(user)
       localConfig.HAS_LOGIN_HISTORY.set(true)
+      if (!_.isNil(account)) {
+        reportEvent('LOGIN', window.location.pathname)
+      }
       this.syncVipCustomer()
       if (isLaunchFromPWA()) {
         reportEvent('LOGIN_PWA')
@@ -142,6 +157,7 @@ export const userStore = hamiVuex.store({
   },
   async openVipHomeLink() {
     // 当前页面打开对话框窗口，显示会员界面
+    const wasExpired = this.isBalanceUsable === false
     const url = this.vipHomeLink
     if (!url) {
       return
@@ -171,6 +187,11 @@ export const userStore = hamiVuex.store({
     })
     // 窗口关闭后，获取最新会员信息
     await this.syncVipCustomer()
+    if (wasExpired && this.isBalanceUsable) {
+      // 续费后重新读取当前页，清除受截止时间影响的文章分页和订阅缓存。
+      localFeeds.clear()
+      window.location.reload()
+    }
   },
   async register({ username, email, password }) {
     await API.user.register({ username, email, password })
@@ -190,6 +211,21 @@ export const userStore = hamiVuex.store({
   async confirmResetPassword({ token, uid, new_password }) {
     await API.user.confirmResetPassword({ token, uid, new_password })
   },
+  async getDeleteAccountInfo() {
+    return await API.user.getDeleteAccountInfo()
+  },
+  async requestDeleteCode() {
+    return await API.user.requestDeleteCode()
+  },
+  async startGithubDeleteVerify() {
+    return await API.user.startGithubDeleteVerify()
+  },
+  async confirmDeleteAccount(params = {}) {
+    return await API.user.confirmDeleteAccount(params)
+  },
+  clearLocalLogin() {
+    this.CLEAR_LOGIN()
+  },
   async logout() {
     resetDiscoverAutoEntry()
     localConfig.LOGIN_TOKEN.set(null)
@@ -207,6 +243,7 @@ export const userStore = hamiVuex.store({
     }
   },
   loginGithub({ next, scope } = {}) {
+    startGithubLogin()
     API.user.loginGithub({ next, scope })
   },
   connectGithub({ next, scope } = {}) {

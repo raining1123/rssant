@@ -2,6 +2,11 @@
 
 > 让 RSS 更好用，轻松订阅你喜欢的博客和资讯  
 
+### 用 AI 阅读
+
+让你的 AI 帮你读订阅，每天精选内容，  
+自动翻译外文，还能帮你找源，整理订阅。
+
 ### 主要特点
 
 - 全平台，无广告，无推荐，专注阅读
@@ -20,7 +25,7 @@
 |----------|---------|------------|---------|
 | 订阅数量  |  不限    |   不限     |  不限     |
 | 使用方式  |  开箱即用 |  开箱即用  | 自己部署维护 |
-| 全部功能  |  支持    |  试用30天  |   支持     |
+| 全部功能  |  支持    |  试用15天  |   支持     |
 | 技术支持  |  优先    |   常规    |   常规    |
 
 会员版价格：**5元/月** 或者 **30元/年**  
@@ -34,25 +39,13 @@
 给蚁阅提供反馈和建议，报 Bug 等等，也可以获得兑换码。  
 如有任何疑问和建议都欢迎与我联系！  
 
-## 作者近况
-
-很高兴你能看到这里，在2021年初，我开始全职独立开发，踏上了创业之路。考虑到恰饭问题，我开启了新的项目，蚁阅暂时处于维护状态，新功能要再搁置一段时间了。
-
-我会每两周写一篇文章，记录创业的过程，欢迎关注[Guyskk的博客](https://blog.guyskk.com/)自宅创业系列。
-
 ## 反馈与协作
 
-蚁阅主仓库托管在 [码云](https://gitee.com/anyant/rssant) 上，[GitHub](https://github.com/anyant/rssant) 主要作为镜像仓库。  
+蚁阅主仓库托管在 [GitHub](https://github.com/anyant/rssant) 上，欢迎提交 Issue 和 Pull Request：  
 
-码云和 GitHub 均可提交 Issue:
-- https://gitee.com/anyant/rssant/issues
-- https://github.com/anyant/rssant/issues
+- [Issue](https://github.com/anyant/rssant/issues)
+- [Pull Request](https://github.com/anyant/rssant/pulls)
 
-码云和 GitHub 也均可提交 Pull Request:
-- https://gitee.com/anyant/rssant/pulls
-- https://github.com/anyant/rssant/pulls
-
-如果你有码云账号，建议到码云提交 Pull Request。  
 非常感谢你的支持！
 
 ## 部署文档
@@ -187,7 +180,7 @@ worker                           RUNNING   pid 21, uptime 0:10:03
 安装依赖
 
 ```
-git clone git@gitee.com:anyant/rssant.git
+git clone git@github.com:anyant/rssant.git
 cd rssant
 mise install python@3.8
 python -m venv .venv
@@ -238,7 +231,7 @@ bash deploy/rssant_asyncapi/build.sh
 #### 前端
 
 ```
-git clone git@gitee.com:anyant/rssant-web.git
+git clone git@github.com:anyant/rssant-web.git
 cd rssant-web
 mise install node@16
 npm install

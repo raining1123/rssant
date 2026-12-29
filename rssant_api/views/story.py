@@ -7,6 +7,14 @@ from rest_framework.response import Response
 
 from django_rest_validr import RestRouter, T
 from sqlalchemy.sql import text as sql
+from rssant_api.activity import (
+    CLIENT_AI,
+    CLIENT_WEB,
+    detect_client,
+    get_real_ip,
+    is_publish_api,
+    record_daily_activity,
+)
 from rssant_api.api_service import API_SERVICE
 from rssant_api.export import build_favorites_zip, export_response
 from rssant_api.models import (
@@ -15,7 +23,6 @@ from rssant_api.models import (
     Story,
     StoryId,
     StoryInfo,
-    UnionFeed,
     UnionStory,
     UserFeed,
     UserStory,
@@ -30,6 +37,10 @@ from rssant_api.models.story import StoryDetailSchema
 from rssant_api.models.story_service import POSTGRES_CLIENT
 from rssant_api.models.story_storage.common.story_data import StoryData
 from rssant_api.models.story_storage.postgres.postgres_sharding import sharding_for
+from rssant_api.vip import (
+    ReadingPermission, VipExpired, check_story, set_story_offset, vip_cutoff,
+)
+from rssant_api.toolkit_upgrade import ToolkitUpgradePermission
 from rssant_common.image_token import ImageToken
 from rssant_config import CONFIG
 from rssant_feedlib import FeedResponseStatus
@@ -86,7 +97,7 @@ StoryResultSchema = T.dict(
     storys=T.list(StorySchema).maxlen(5000),
 )
 
-StoryView = RestRouter()
+StoryView = RestRouter(permission_classes=[ToolkitUpgradePermission, ReadingPermission])
 DeprecatedStoryView = StoryView  # TODO: 待废弃的接口
 
 STORY_DETAIL_FEILDS = ['story__summary', 'story__content']
@@ -112,6 +123,7 @@ def story_query_by_feed(
             size=size,
             detail=detail,
             only_publish=is_only_publish(request),
+            cutoff=vip_cutoff(request),
         )
     except FeedNotFoundError:
         return Response({"message": "feed does not exist"}, status=400)
@@ -143,6 +155,7 @@ def story_query_recent(
         limit=limit,
         per_feed_limit=per_feed_limit,
         unread_only=unread_only,
+        cutoff=vip_cutoff(request),
         detail=detail,
     )
     storys = [x.to_dict() for x in storys]
@@ -187,11 +200,14 @@ def story_query_batch(
         story_keys=story_keys, user_id=request.user.id, detail=detail,
         content=content,
     )
-    storys = [x.to_dict(content=content) for x in storys]
+    cutoff = vip_cutoff(request)
+    storys = [x.to_dict(content=content) for x in storys if not cutoff or x.dt_published <= cutoff]
     if content and content_format == 'markdown':
         for x in storys:
             if x.get('content'):
                 x['content'] = story_html_to_markdown(x['content'])
+    if storys and detect_client(request) == CLIENT_AI:
+        record_daily_activity(request.user.id, ai_article=len(storys))
     return dict(
         total=len(storys),
         size=len(storys),
@@ -223,13 +239,20 @@ def story_get_by_offset(
         )
     except StoryNotFoundError:
         return Response({"message": "does not exist"}, status=400)
+    cutoff = vip_cutoff(request)
+    if cutoff is not None and story.dt_published > cutoff:
+        raise VipExpired(request.expired_profile)
     if (not only_publish) and set_readed:
         try:
-            UnionFeed.set_story_offset(feed_id, offset + 1)
+            set_story_offset(request, feed_id, offset + 1)
         except FeedStoryOffsetError as ex:
             return Response({'message': str(ex)}, status=400)
         except ConcurrentUpdateError as ex:
             LOG.error(f'ConcurrentUpdateError: story set_readed {ex}', exc_info=ex)
+        if (not is_publish_api(request.path)) and detect_client(request) == CLIENT_WEB:
+            record_daily_activity(
+                user.id, web_read=1, last_ip=get_real_ip(request),
+            )
     image_token = ImageToken(
         referrer=story.link,
         feed=feed_id.feed_id,
@@ -410,6 +433,7 @@ def story_set_watched(
     is_watched: T.bool.default(True),
 ) -> StorySchema:
     check_unionid(request.user, feed_id)
+    check_story(request, feed_id, offset)
     story = UnionStory.set_watched_by_feed_offset(
         feed_id, offset, is_watched=is_watched
     )
@@ -425,9 +449,14 @@ def story_set_read(
 ) -> StorySchema:
     """Mark one story as read or unread"""
     check_unionid(request.user, feed_id)
+    check_story(request, feed_id, offset)
     story = UnionStory.set_read_by_feed_offset(
         feed_id, offset, is_read=is_read
     )
+    if is_read and detect_client(request) == CLIENT_WEB:
+        record_daily_activity(
+            request.user.id, web_read=1, last_ip=get_real_ip(request),
+        )
     return story.to_dict()
 
 
@@ -441,6 +470,10 @@ def story_set_read_batch(
 ) -> T.dict(num_updated=T.int):
     check_unionid(request.user, [item['feed_id'] for item in storys])
     keys = {(item['feed_id'].feed_id, item['offset']) for item in storys}
+    cutoff = vip_cutoff(request)
+    if cutoff:
+        rows = UnionStory.batch_get_by_feed_offset(request.user.id, list(keys))
+        keys = {(x.feed_id.feed_id, x.offset) for x in rows if x.dt_published <= cutoff}
     count = UnionStory.set_read_batch(request.user.id, keys, is_read)
     return dict(num_updated=count)
 
@@ -470,6 +503,7 @@ def story_query_unread_batch(
         x.id: x for x in Feed.objects.filter(id__in=feed_ids).only(
             'id', 'retention_offset', 'total_storys')
     }
+    cutoff = vip_cutoff(request)
     union_storys = []
     for item in storys:
         feed_id = item['feed_id'].feed_id
@@ -500,6 +534,8 @@ def story_query_unread_batch(
                     if story.offset not in got_offsets:
                         infos.append(STORY_SERVICE.to_common(story))
                 infos.sort(key=lambda x: x.offset, reverse=True)
+            if cutoff:
+                infos = [x for x in infos if x.dt_published <= cutoff]
             offsets = [x.offset for x in infos]
             read_offsets = set(
                 UserStory.objects.filter(
@@ -536,6 +572,7 @@ def story_set_favorited(
     is_favorited: T.bool.default(True),
 ) -> StorySchema:
     check_unionid(request.user, feed_id)
+    check_story(request, feed_id, offset)
     story = UnionStory.set_favorited_by_feed_offset(
         feed_id, offset, is_favorited=is_favorited
     )
@@ -563,6 +600,7 @@ def story_fetch_fulltext(
 ):
     feed_unionid = feed_id
     check_unionid(request.user, feed_unionid)
+    check_story(request, feed_id, offset)
     _, feed_id = feed_unionid
     use_proxy = None
     accept = None
