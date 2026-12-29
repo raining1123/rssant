@@ -4,7 +4,13 @@
       <span class="item-name">{{ name }}</span>
       <div class="item-info">
         <template v-if="isEdit">
-          <input class="item-input" v-model="editValue" />
+          <input
+            ref="inputRef"
+            class="item-input"
+            v-model="editValue"
+            @keyup.enter="onSave()"
+            @keyup.esc="onCancel()"
+          />
           <span class="item-button item-button-save" @click="onSave()">
             <fa-icon class="item-button-icon" :color="antBlue" icon="save" />
           </span>
@@ -71,6 +77,14 @@ export default {
       this.editValue = this.value
       this.isEdit = true
       this.isSaveLoading = false
+      // 自动聚焦并全选，直接打字即可覆盖原值
+      this.$nextTick(() => {
+        let el = this.$refs.inputRef
+        if (el) {
+          el.focus()
+          el.select()
+        }
+      })
     },
     onSave() {
       if (this.isSaveLoading) {
@@ -89,6 +103,12 @@ export default {
       } else {
         done()
       }
+    },
+    onCancel() {
+      // ESC 放弃编辑，恢复原值
+      this.editValue = this.value
+      this.isEdit = false
+      this.isSaveLoading = false
     },
   },
 }
