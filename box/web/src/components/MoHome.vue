@@ -160,7 +160,7 @@
         ></MoFeedVirtualItem>
       </transition-group>
     </div>
-    <div class="app-version-bar"><span class="app-version">26122507</span></div>
+    <div class="app-version-bar"><span class="app-version">26122901</span></div>
     <!-- pre-load muse-ui icons -->
     <mu-icon value="favorite" v-if="isReady" style="position:fixed;top:-100px;" />
     <!-- end pre-load muse-ui icons -->
